@@ -1,0 +1,18 @@
+{
+  "name": "ZapShare - LAN Chat",
+  "short_name": "ZapShare",
+
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#23272a",
+  "theme_color": "#7289da",
+  "description": "Offline LAN-only real-time chat and file sharing platform.",
+  "icons": [
+    {
+      "src": "/static/lucide.min.js",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

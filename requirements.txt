@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+python-socketio
+sqlalchemy
+passlib[pbkdf2_sha256]
+pyjwt
+python-multipart

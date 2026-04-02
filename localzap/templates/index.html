@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZapShare | LAN Chat & File Sharing</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/static/manifest.json">
+
+    <script src="/static/lucide.min.js"></script>
+    <script src="/static/socket.io.min.js"></script>
+
+
+</head>
+<body>
+
+    <!-- Auth Section -->
+    <div id="auth-section" class="auth-container">
+        <div id="login-form">
+            <h2>Welcome to ZapShare</h2>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="login-email" placeholder="email@example.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="login-password" placeholder="••••••••">
+            </div>
+            <button class="btn" onclick="app.login()">Login</button>
+            <p class="switch-auth">Don't have an account? <span onclick="app.showRegister()">Register</span></p>
+        </div>
+
+        <div id="register-form" class="hidden">
+            <h2>Create Account</h2>
+            <div class="form-group">
+                <label>Display Name</label>
+                <input type="text" id="reg-name" placeholder="Your Name">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="reg-email" placeholder="email@example.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="reg-password" placeholder="••••••••">
+            </div>
+            <button class="btn" onclick="app.register()">Register</button>
+            <p class="switch-auth">Already have an account? <span onclick="app.showLogin()">Login</span></p>
+        </div>
+    </div>
+
+    <!-- App Section -->
+    <div id="app-section" class="app-container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <img id="my-avatar" class="avatar" src="/static/default_avatar.png" onclick="app.showSettings()">
+                    <div>
+                        <h3>ZapShare</h3>
+
+                        <span id="current-user-email" style="font-size: 0.7rem; opacity: 0.5;"></span>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 5px;">
+                    <button class="icon-btn" onclick="app.fetchUsers()"><i data-lucide="refresh-cw"></i></button>
+                    <button class="icon-btn" onclick="app.logout()"><i data-lucide="log-out"></i></button>
+                </div>
+            </div>
+            <div class="user-list" id="user-list">
+                <!-- Users will be populated here -->
+            </div>
+        </div>
+
+
+
+        <!-- Main Chat Area -->
+        <div class="chat-main" id="chat-main">
+            <div id="no-chat-selected" style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0.3;">
+                <i data-lucide="message-square" style="width: 64px; height: 64px; margin-bottom: 1rem;"></i>
+                <p>Select a user to start chatting</p>
+            </div>
+
+            <div id="chat-active" class="hidden" style="flex: 1; flex-direction: column;">
+                <div class="chat-header">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <img id="chat-with-avatar" class="avatar" src="/static/default_avatar.png">
+                        <div class="user-info">
+                            <h4 id="chat-with-name">Username</h4>
+                            <span id="chat-with-bio" class="user-bio"></span>
+                        </div>
+                        <div id="chat-status-dot" class="status-dot"></div>
+                    </div>
+                </div>
+
+
+                <div class="messages-container" id="messages-container">
+                    <!-- Messages will be populated here -->
+                </div>
+
+                <div class="chat-input-area">
+                    <div id="emoji-picker" class="emoji-picker hidden">
+                        <span onclick="app.addEmoji('😀')">😀</span>
+                        <span onclick="app.addEmoji('😂')">😂</span>
+                        <span onclick="app.addEmoji('😍')">😍</span>
+                        <span onclick="app.addEmoji('👍')">👍</span>
+                        <span onclick="app.addEmoji('🔥')">🔥</span>
+                        <span onclick="app.addEmoji('🎉')">🎉</span>
+                        <span onclick="app.addEmoji('❤️')">❤️</span>
+                        <span onclick="app.addEmoji('😎')">😎</span>
+                        <span onclick="app.addEmoji('🤔')">🤔</span>
+                        <span onclick="app.addEmoji('🙌')">🙌</span>
+                        <span onclick="app.addEmoji('✨')">✨</span>
+                        <span onclick="app.addEmoji('🚀')">🚀</span>
+                    </div>
+                    <button class="icon-btn" onclick="app.toggleEmojiPicker()">
+                        <i data-lucide="smile"></i>
+                    </button>
+                    <button class="icon-btn" onclick="document.getElementById('file-input').click()">
+                        <i data-lucide="paperclip"></i>
+                    </button>
+
+                    <input type="file" id="file-input" onchange="app.handleFileUpload(this)">
+                    <input type="text" id="message-input" class="input-box" placeholder="Type a message..." oninput="app.handleTyping()" onkeypress="if(event.key === 'Enter') app.sendMessage()">
+
+                    <button class="icon-btn" onclick="app.sendMessage()">
+                        <i data-lucide="send" style="color: var(--primary-color);"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Profile Settings</h3>
+                <button class="icon-btn" onclick="app.hideSettings()"><i data-lucide="x"></i></button>
+            </div>
+            <img id="settings-avatar" class="avatar-large" src="/static/default_avatar.png">
+            <input type="file" id="avatar-input" style="display: none;" onchange="app.handleAvatarUpload(this)">
+            <button class="btn" style="margin-bottom: 1rem;" onclick="document.getElementById('avatar-input').click()">Change Picture</button>
+            
+            <div class="form-group" style="width: 100%;">
+                <label>Display Name</label>
+                <input type="text" id="settings-name">
+            </div>
+            <div class="form-group" style="width: 100%;">
+                <label>Bio</label>
+                <input type="text" id="settings-bio" placeholder="Hello there!">
+            </div>
+            <button class="btn" onclick="app.updateProfile()">Save Changes</button>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        lucide.createIcons();
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/sw.js');
+        }
+    </script>
+
+</body>
+</html>
